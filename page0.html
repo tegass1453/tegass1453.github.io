@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LIN 总线技术文档</title>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600;700&family=JetBrains+Mono:wght@400;600&family=Noto+Sans+SC:wght@300;400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0f1117;
+      --surface: #161b27;
+      --surface2: #1e2638;
+      --border: #2a3550;
+      --accent: #4fc3f7;
+      --accent2: #f472b6;
+      --accent3: #a78bfa;
+      --text: #e2e8f0;
+      --text-muted: #8899bb;
+      --code-bg: #0d1520;
+      --heading: #f0f6ff;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Noto Sans SC', sans-serif;
+      font-weight: 300;
+      line-height: 1.85;
+      min-height: 100vh;
+    }
+
+    /* Grid background */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(79, 195, 247, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(79, 195, 247, 0.03) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .page-wrap {
+      position: relative;
+      z-index: 1;
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 60px 40px 100px;
+    }
+
+    /* Header */
+    .doc-header {
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 40px;
+      margin-bottom: 60px;
+      position: relative;
+    }
+
+    .doc-header::after {
+      content: '';
+      position: absolute;
+      bottom: -1px;
+      left: 0;
+      width: 120px;
+      height: 2px;
+      background: linear-gradient(90deg, var(--accent), transparent);
+    }
+
+    .doc-tag {
+      display: inline-block;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: var(--accent);
+      background: rgba(79, 195, 247, 0.08);
+      border: 1px solid rgba(79, 195, 247, 0.2);
+      padding: 4px 12px;
+      border-radius: 3px;
+      margin-bottom: 20px;
+    }
+
+    h1.doc-title {
+      font-family: 'Noto Serif SC', serif;
+      font-size: 2.6rem;
+      font-weight: 700;
+      color: var(--heading);
+      letter-spacing: -0.01em;
+      line-height: 1.2;
+      margin-bottom: 16px;
+    }
+
+    .doc-subtitle {
+      color: var(--text-muted);
+      font-size: 0.95rem;
+    }
+
+    /* TOC */
+    .toc {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--accent3);
+      border-radius: 6px;
+      padding: 24px 28px;
+      margin-bottom: 60px;
+    }
+
+    .toc-title {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--accent3);
+      margin-bottom: 14px;
+    }
+
+    .toc a {
+      display: block;
+      color: var(--text-muted);
+      text-decoration: none;
+      font-size: 0.9rem;
+      padding: 3px 0;
+      transition: color 0.2s;
+    }
+
+    .toc a:hover { color: var(--accent); }
+    .toc .toc-l2 { padding-left: 16px; font-size: 0.85rem; }
+    .toc .toc-l3 { padding-left: 32px; font-size: 0.82rem; }
+
+    /* Sections */
+    section { margin-bottom: 70px; }
+
+    h2 {
+      font-family: 'Noto Serif SC', serif;
+      font-size: 1.7rem;
+      font-weight: 700;
+      color: var(--heading);
+      margin-bottom: 24px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+      position: relative;
+    }
+
+    h2::before {
+      content: '';
+      position: absolute;
+      bottom: -1px;
+      left: 0;
+      width: 60px;
+      height: 2px;
+      background: var(--accent);
+    }
+
+    h3 {
+      font-family: 'Noto Serif SC', serif;
+      font-size: 1.2rem;
+      font-weight: 600;
+      color: var(--accent);
+      margin: 32px 0 14px;
+    }
+
+    h4 {
+      font-size: 1rem;
+      font-weight: 500;
+      color: var(--accent3);
+      margin: 24px 0 10px;
+    }
+
+    p {
+      margin-bottom: 16px;
+      color: var(--text);
+      font-size: 0.95rem;
+    }
+
+    /* Feature list */
+    .feature-list {
+      list-style: none;
+      padding: 0;
+      display: grid;
+      gap: 10px;
+      margin: 20px 0;
+    }
+
+    .feature-list li {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 14px 18px;
+      font-size: 0.9rem;
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+    }
+
+    .feature-list li::before {
+      content: counter(li);
+      counter-increment: li;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      color: var(--accent);
+      background: rgba(79, 195, 247, 0.1);
+      border: 1px solid rgba(79, 195, 247, 0.25);
+      border-radius: 3px;
+      min-width: 24px;
+      height: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-top: 1px;
+    }
+
+    .feature-list { counter-reset: li; }
+
+    /* Info box */
+    .info-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--accent2);
+      border-radius: 6px;
+      padding: 18px 22px;
+      margin: 20px 0;
+      font-size: 0.9rem;
+    }
+
+    .info-box .label {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--accent2);
+      margin-bottom: 8px;
+    }
+
+    /* Frame structure diagram */
+    .frame-diagram {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 28px;
+      margin: 24px 0;
+      overflow-x: auto;
+    }
+
+    .frame-diagram-title {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 20px;
+    }
+
+    .frame-row {
+      display: flex;
+      gap: 3px;
+      align-items: stretch;
+      margin-bottom: 8px;
+      min-width: 600px;
+    }
+
+    .frame-cell {
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 10px 8px;
+      text-align: center;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      color: var(--text-muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+    }
+
+    .frame-cell .cell-label { font-size: 9px; letter-spacing: 0.08em; text-transform: uppercase; }
+    .frame-cell .cell-bits { font-size: 13px; font-weight: 600; }
+
+    .fc-break  { background: rgba(244, 114, 182, 0.08); border-color: rgba(244, 114, 182, 0.3); color: var(--accent2); flex: 2; }
+    .fc-sync   { background: rgba(79, 195, 247, 0.08);  border-color: rgba(79, 195, 247, 0.3);  color: var(--accent);  flex: 2; }
+    .fc-pid    { background: rgba(167, 139, 250, 0.08); border-color: rgba(167, 139, 250, 0.3); color: var(--accent3); flex: 1.5; }
+    .fc-data   { background: rgba(52, 211, 153, 0.08);  border-color: rgba(52, 211, 153, 0.3);  color: #34d399;        flex: 4; }
+    .fc-chk    { background: rgba(251, 191, 36, 0.08);  border-color: rgba(251, 191, 36, 0.3);  color: #fbbf24;        flex: 1.5; }
+
+    .frame-label-row {
+      display: flex;
+      gap: 3px;
+      margin-bottom: 6px;
+      min-width: 600px;
+    }
+
+    .frame-group-label {
+      text-align: center;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 4px;
+      border-radius: 3px;
+    }
+
+    .fgl-header  { flex: 5.5; color: var(--accent);  background: rgba(79, 195, 247, 0.06); }
+    .fgl-response { flex: 5.5; color: #34d399; background: rgba(52, 211, 153, 0.06); }
+
+    /* Tables */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 20px 0;
+      font-size: 0.875rem;
+    }
+
+    th {
+      background: var(--surface2);
+      color: var(--accent);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 12px 16px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+    }
+
+    td {
+      padding: 10px 16px;
+      border-bottom: 1px solid rgba(42, 53, 80, 0.5);
+      color: var(--text);
+    }
+
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: rgba(79, 195, 247, 0.03); }
+
+    table { border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+
+    td:first-child { color: var(--text-muted); }
+
+    code {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.85em;
+      color: var(--accent2);
+      background: rgba(244, 114, 182, 0.08);
+      padding: 1px 6px;
+      border-radius: 3px;
+    }
+
+    /* Math formula */
+    .formula-block {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 20px 24px;
+      margin: 16px 0;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.9rem;
+      color: #fbbf24;
+      text-align: center;
+      overflow-x: auto;
+    }
+
+    /* PID bit layout */
+    .bit-layout {
+      display: flex;
+      gap: 2px;
+      margin: 16px 0;
+      flex-wrap: wrap;
+    }
+
+    .bit-cell {
+      border: 1px solid var(--border);
+      border-radius: 3px;
+      padding: 8px 10px;
+      text-align: center;
+      font-family: 'JetBrains Mono', monospace;
+      min-width: 44px;
+    }
+
+    .bit-cell .bit-index { font-size: 9px; color: var(--text-muted); display: block; margin-bottom: 4px; }
+    .bit-cell .bit-name  { font-size: 12px; font-weight: 600; }
+
+    .bit-id   { background: rgba(167, 139, 250, 0.08); border-color: rgba(167, 139, 250, 0.3); color: var(--accent3); }
+    .bit-par  { background: rgba(244, 114, 182, 0.08); border-color: rgba(244, 114, 182, 0.3); color: var(--accent2); }
+
+    /* AUTOSAR stack */
+    .autosar-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      margin: 24px 0;
+      max-width: 400px;
+    }
+
+    .stack-layer {
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 12px 20px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13px;
+      font-weight: 600;
+      text-align: center;
+      position: relative;
+    }
+
+    .sl-linif  { background: rgba(167, 139, 250, 0.1); border-color: rgba(167, 139, 250, 0.3); color: var(--accent3); }
+    .sl-linsm  { background: rgba(79, 195, 247, 0.1);  border-color: rgba(79, 195, 247, 0.3);  color: var(--accent); }
+    .sl-linnm  { background: rgba(79, 195, 247, 0.08); border-color: rgba(79, 195, 247, 0.2);  color: var(--accent); }
+    .sl-lintp  { background: rgba(52, 211, 153, 0.08); border-color: rgba(52, 211, 153, 0.2);  color: #34d399; }
+    .sl-driver { background: rgba(251, 191, 36, 0.08); border-color: rgba(251, 191, 36, 0.2);  color: #fbbf24; }
+    .sl-hw     { background: rgba(42, 53, 80, 0.6);    border-color: var(--border);              color: var(--text-muted); }
+
+    .stack-arrow {
+      text-align: center;
+      color: var(--border);
+      font-size: 14px;
+      line-height: 1;
+      margin: 1px 0;
+    }
+
+    /* Footer */
+    .doc-footer {
+      margin-top: 80px;
+      padding-top: 30px;
+      border-top: 1px solid var(--border);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+    }
+  </style>
+</head>
+<body>
+<div class="page-wrap">
+
+  <!-- Header -->
+  <header class="doc-header">
+    <div class="doc-tag">AUTOMOTIVE PROTOCOL / 汽车通信协议</div>
+    <h1 class="doc-title">LIN 总线技术文档</h1>
+    <p class="doc-subtitle">Local Interconnect Network — 基于 UART/SCI 的低成本串行通信协议</p>
+  </header>
+
+  <!-- TOC -->
+  <nav class="toc">
+    <div class="toc-title">// 目录 Contents</div>
+    <a href="#intro" class="toc-l1">1. LIN 总线简介</a>
+    <a href="#frame" class="toc-l1">2. LIN 帧结构</a>
+    <a href="#header" class="toc-l2">2.1 帧头 Header</a>
+    <a href="#break" class="toc-l3">2.1.1 同步间隔段</a>
+    <a href="#sync" class="toc-l3">2.1.2 同步段</a>
+    <a href="#pid" class="toc-l3">2.1.3 PID 段</a>
+    <a href="#response" class="toc-l2">2.2 响应 Response</a>
+    <a href="#data" class="toc-l3">2.2.1 数据段</a>
+    <a href="#checksum" class="toc-l3">2.2.2 校验和段</a>
+    <a href="#autosar" class="toc-l1">3. LIN 总线在 AUTOSAR 上的应用</a>
+    <a href="#linif" class="toc-l2">3.1 LinIf / LinTP 模块</a>
+  </nav>
+
+  <!-- Section 1 -->
+  <section id="intro">
+    <h2>1. LIN 总线简介</h2>
+    <p>
+      LIN（Local Interconnect Network）总线，是基于 <code>UART/SCI</code>（Universal Asynchronous Receiver-Transmitter / Serial Communication Interface，通用异步收发器/串行通信接口）的低成本串行通信协议。
+    </p>
+    <p>
+      相对于 CAN 总线而言，LIN 总线协议较为简单，对单片机的要求并不高，基本的串口即可实现，因而成本较低。作为 CAN 总线的辅助总线，LIN 总线广泛应用于<strong>车门、车窗、车灯以及中控锁</strong>等车身控制领域。
+    </p>
+
+    <h3>总线特点</h3>
+    <ul class="feature-list">
+      <li>单主控器 / 多从设备模式，无需仲裁机制（一主多从）</li>
+      <li>低成本，基于通用 UART 接口，所有控制机都具备 LIN 必需的硬件</li>
+      <li>单信号线传输，同时保证信号传输的延迟时间</li>
+      <li>具有可预测的电磁兼容性能，为限制 EMC 强度，LIN 协议规定最大传输速率为 <code>20 kbps</code></li>
+      <li>提供信号的配置、处理、识别和诊断功能</li>
+    </ul>
+
+    <div class="info-box">
+      <div class="label">Bus Topology / 总线拓扑</div>
+      LIN 总共只有两条线：一条通讯线，一条 GND。空闲时段总线总为高电位，故高电平称为<strong>隐性电平</strong>，低电平称为<strong>显性电平</strong>。
+    </div>
+  </section>
+
+  <!-- Section 2 -->
+  <section id="frame">
+    <h2>2. LIN 帧结构</h2>
+    <p>LIN 的帧结构分为两部分：<strong>Header（帧头）</strong>和 <strong>Response（应答）</strong>。Header 只能由主节点发送，主节点的调度表控制总线上所有行为。帧头后紧跟应答，应答部分为固定长度，无论有没有节点回复，应答都必须存在。</p>
+
+    <div class="frame-diagram">
+      <div class="frame-diagram-title">// LIN Frame Structure</div>
+      <div class="frame-label-row">
+        <div class="frame-group-label fgl-header" style="flex:5.5">HEADER — 主节点发送</div>
+        <div style="flex:0.2"></div>
+        <div class="frame-group-label fgl-response" style="flex:5.5">RESPONSE — 从节点应答</div>
+      </div>
+      <div class="frame-row">
+        <div class="frame-cell fc-break">
+          <span class="cell-label">Break Field</span>
+          <span class="cell-bits">≥13 bit</span>
+          <span class="cell-label">同步间隔段</span>
+        </div>
+        <div class="frame-cell fc-sync">
+          <span class="cell-label">Sync Field</span>
+          <span class="cell-bits">0x55</span>
+          <span class="cell-label">同步段</span>
+        </div>
+        <div class="frame-cell fc-pid">
+          <span class="cell-label">PID</span>
+          <span class="cell-bits">8 bit</span>
+          <span class="cell-label">帧标识符</span>
+        </div>
+        <div style="width:12px;display:flex;align-items:center;justify-content:center;color:var(--border);font-size:18px;">│</div>
+        <div class="frame-cell fc-data">
+          <span class="cell-label">Data Field</span>
+          <span class="cell-bits">1–8 Byte</span>
+          <span class="cell-label">数据段</span>
+        </div>
+        <div class="frame-cell fc-chk">
+          <span class="cell-label">Checksum</span>
+          <span class="cell-bits">8 bit</span>
+          <span class="cell-label">校验和</span>
+        </div>
+      </div>
+    </div>
+
+    <section id="header">
+      <h3 id="break">2.1.1 同步间隔段（Break Field）</h3>
+      <p>
+        同步间隔段由 <code>≥13 位显性电平</code> + <code>1 位同步间隔段间隔符</code>组成，用于标识一帧的开头。每一位的时间间隔为：
+      </p>
+      <div class="formula-block">T = 1 / 波特率</div>
+      <p>
+        总线由高电平（空闲状态）拉到低电平后，LIN 硬件设备在 13 bit（或更高）时间内监控总线，若在遇到同步间隔段间隔符之前一直为低电平，则视为同步间隔。同步间隔段间隔符应为 <code>1 bit</code> 时间的高电平。
+      </p>
+
+      <h3 id="sync">2.1.2 同步段（Sync Field）</h3>
+      <p>
+        同步段用于同步通讯速率。在 LIN 的一帧中，除同步间隔段外，后面各段均通过字节域的格式传输。LIN 帧中，数据传输先发送 <code>LSB</code>（Least Significant Bit），最后发送 <code>MSB</code>（Most Significant Bit）。
+      </p>
+      <p>
+        LIN 总线将<strong>下降沿</strong>作为判断标志，通过字节 <code>0x55</code>（<code>01010101b</code>）进行同步，从机节点上可采用非高精度时钟，偏差可通过同步场来调整。
+      </p>
+      <p>从机在接收到同步段时，由以下公式算出比特时间，相当于由主机校准了从机的波特率：</p>
+      <div class="formula-block">比特时间 = ( 第七位下降沿时间 − 起始位下降沿时间 ) / 8</div>
+
+      <h3 id="pid">2.1.3 PID 段（Protected Frame ID）</h3>
+      <p>PID 即 Protected Frame ID，由 <code>6 位帧 ID</code> + <code>2 位校验位</code>组成，共 8 bit，用于标识此次发送的数据，从机可根据 PID 做出相应反应。</p>
+
+      <div class="bit-layout">
+        <div class="bit-cell bit-id"><span class="bit-index">bit 0</span><span class="bit-name">ID0</span></div>
+        <div class="bit-cell bit-id"><span class="bit-index">bit 1</span><span class="bit-name">ID1</span></div>
+        <div class="bit-cell bit-id"><span class="bit-index">bit 2</span><span class="bit-name">ID2</span></div>
+        <div class="bit-cell bit-id"><span class="bit-index">bit 3</span><span class="bit-name">ID3</span></div>
+        <div class="bit-cell bit-id"><span class="bit-index">bit 4</span><span class="bit-name">ID4</span></div>
+        <div class="bit-cell bit-id"><span class="bit-index">bit 5</span><span class="bit-name">ID5</span></div>
+        <div class="bit-cell bit-par"><span class="bit-index">bit 6</span><span class="bit-name">P0</span></div>
+        <div class="bit-cell bit-par"><span class="bit-index">bit 7</span><span class="bit-name">P1</span></div>
+      </div>
+
+      <table>
+        <thead>
+          <tr><th>帧类型</th><th>子类型</th><th>帧 ID 范围</th></tr>
+        </thead>
+        <tbody>
+          <tr><td rowspan="3" style="color:var(--accent)">信息携带帧</td><td>无条件帧</td><td><code>0x00 – 0x3B</code></td></tr>
+          <tr><td>偶发帧</td><td><code>0x00 – 0x3B</code></td></tr>
+          <tr><td>事件触发帧</td><td><code>0x00 – 0x3B</code></td></tr>
+          <tr><td style="color:var(--accent3)">诊断帧</td><td>主节点请求帧</td><td><code>0x3C</code></td></tr>
+          <tr><td style="color:var(--accent3)">诊断帧</td><td>从节点应答帧</td><td><code>0x3D</code></td></tr>
+          <tr><td style="color:var(--text-muted)">保留帧</td><td>—</td><td><code>0x3E, 0x3F</code></td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="response">
+      <h3 id="data">2.2.1 数据段（Data Field）</h3>
+      <p>数据段由最多 <code>8 Byte</code> 数据组成，每个字节含各自的起始位和停止位，因此最大位数为：</p>
+      <div class="formula-block">( 8 bit + 2 bit ) × 8 = 80 bit</div>
+
+      <h3 id="checksum">2.2.2 校验和段（Checksum Field）</h3>
+      <p>校验和分为两种类型：</p>
+      <table>
+        <thead>
+          <tr><th>校验和类型</th><th>校验对象</th><th>适用场合</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>经典校验和</td><td>数据段字节</td><td>LIN 1.x 从节点通信、诊断帧</td></tr>
+          <tr><td>增强校验和</td><td>数据段字节 + PID</td><td>LIN 2.x 从节点通信（诊断帧除外）</td></tr>
+        </tbody>
+      </table>
+
+      <h4>经典校验和</h4>
+      <p>将所有数据段的 Byte 相加，对 <code>0xFF</code>（即 2⁸−1）取模后取反：</p>
+      <div class="formula-block">Checksum = ~( ( Σ Dataᵢ ) mod (2⁸ − 1) )</div>
+      <p>校验方式：将收到的所有数据字节全部相加并取后 8 bit，与校验和相加后若结果为 <code>0xFF</code> 则正常接收，否则为异常。</p>
+
+      <h4>增强型校验和</h4>
+      <p>将 PID 与所有数据段的 Byte 相加，对 <code>0xFF</code> 取模后取反：</p>
+      <div class="formula-block">Checksum = ~( ( PID + Σ Dataᵢ ) mod (2⁸ − 1) )</div>
+      <p>校验方式同经典校验和。</p>
+    </section>
+  </section>
+
+  <!-- Section 3 -->
+  <section id="autosar">
+    <h2>3. LIN 总线在 AUTOSAR 上的应用</h2>
+    <p>
+      LIN 总线作为通信总线，分层上与 CAN、Eth 类似。LIN 在 AUTOSAR 中分为以下模块：
+    </p>
+
+    <div class="autosar-stack">
+      <div class="stack-layer sl-linif">LinIf / LinTP</div>
+      <div class="stack-arrow">↕</div>
+      <div class="stack-layer sl-linsm">LinSM</div>
+      <div class="stack-arrow">↕</div>
+      <div class="stack-layer sl-linnm">LinNM</div>
+      <div class="stack-arrow">↕</div>
+      <div class="stack-layer sl-driver">LinDriver</div>
+      <div class="stack-arrow">↕</div>
+      <div class="stack-layer sl-hw">LIN Hardware</div>
+    </div>
+
+    <p>在开发时通常需要参考三份文档：</p>
+    <ul class="feature-list">
+      <li><strong>ISO 文档</strong> — 参考 ISO 17987 确定某些功能的具体实现方式（注意 AUTOSAR 架构中部分 ISO 规定的功能被禁止实现）</li>
+      <li><strong>AUTOSAR 标准文档</strong> — 规定模块应具有的 API、配置项、模块依赖关系、功能规范及时序图（不同版本内容不同，需注意项目版本号）</li>
+      <li><strong>企业需求文档</strong> — 企业内部具体需求及约束</li>
+    </ul>
+
+    <div class="info-box">
+      <div class="label">配置工具 / Configurator Tools</div>
+      常用配置工具包括 <code>Davinci Configurator Pro</code> 以及 <code>NeuSAR Configurator</code>，用于按照 AUTOSAR 标准文档规定的方式搭建模块架构、开发 ARXML。
+    </div>
+
+    <section id="linif">
+      <h3>3.1 LinIf / LinTP 模块</h3>
+      <p>
+        LinIf 模块作为<strong>硬件抽象接口层</strong>，屏蔽了下层 LIN 驱动的具体实现。Lin 总线中，LinIf 模块将 LinTP 模块包含在内，通常统一视为 LinIf 模块处理。
+      </p>
+
+      <h4>LinIf 主节点发送一般流程</h4>
+      <div class="frame-diagram">
+        <div class="frame-diagram-title">// Master Node TX Flow — LinIf</div>
+        <div style="font-size:0.85rem; color: var(--text-muted); line-height:2; font-family:'JetBrains Mono',monospace;">
+          <div style="color:var(--accent)">① LinIf_Transmit()</div>
+          <div style="padding-left:20px; color:var(--text-muted)">↓ 上层 PDU 路由器调用发送请求</div>
+          <div style="color:var(--accent3)">② 调度表触发 (Schedule Table)</div>
+          <div style="padding-left:20px; color:var(--text-muted)">↓ 主节点调度表到达对应帧槽</div>
+          <div style="color:var(--accent)">③ Lin_SendFrame() — 发送 Header</div>
+          <div style="padding-left:20px; color:var(--text-muted)">↓ Break + Sync + PID</div>
+          <div style="color:#34d399">④ 从节点响应 Response</div>
+          <div style="padding-left:20px; color:var(--text-muted)">↓ Data[0..N] + Checksum</div>
+          <div style="color:var(--accent)">⑤ LinIf_RxIndication() / LinIf_TxConfirmation()</div>
+          <div style="padding-left:20px; color:var(--text-muted)">↓ 回调通知上层</div>
+          <div style="color:var(--accent3)">⑥ PduR_LinIfRxIndication()</div>
+        </div>
+      </div>
+    </section>
+  </section>
+
+  <footer class="doc-footer">
+    <span>LIN Bus Technical Document</span>
+    <span>Based on ISO 17987 / AUTOSAR</span>
+  </footer>
+
+</div>
+</body>
+</html>
